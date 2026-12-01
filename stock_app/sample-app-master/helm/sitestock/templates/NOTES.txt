@@ -1,0 +1,25 @@
+SiteStock {{ .Chart.AppVersion }} deployed as "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+{{- if .Values.ingress.enabled }}
+
+Website:       {{ include "sitestock.appUrl" . }}
+Stock manager: {{ include "sitestock.appUrl" . }}/stock   (staff only)
+{{- else }}
+
+No ingress. Reach it with:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "sitestock.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}
+
+{{- if not .Values.seed.enabled }}
+
+There is no staff account yet (seeding is off). Create the first one:
+
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "sitestock.fullname" . }} -- \
+    php artisan tinker --execute='$u = new App\Models\User(["name" => "Admin", "email" => "admin@example.com", "password" => Hash::make("CHOOSE-A-LONG-PASSWORD")]); $u->role = "staff"; $u->save();'
+
+Then sign in at /login and manage further accounts from "Team".
+{{- else }}
+
+WARNING: seed.enabled=true loaded DEMO data and accounts (staff@sitestock.test, customer@sitestock.test).
+Do not leave this on in production.
+{{- end }}

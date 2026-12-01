@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "sitestock.fullname" . }}
+  labels:
+    {{- include "sitestock.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  APP_NAME: {{ .Values.config.appName | quote }}
+  APP_ENV: {{ .Values.config.appEnv | quote }}
+  APP_DEBUG: {{ .Values.config.appDebug | toString | quote }}
+  APP_URL: {{ include "sitestock.appUrl" . | quote }}
+  LOG_CHANNEL: {{ .Values.config.logChannel | quote }}
+  SESSION_DRIVER: {{ .Values.config.sessionDriver | quote }}
+  CACHE_DRIVER: {{ .Values.config.cacheDriver | quote }}
+  SESSION_SECURE_COOKIE: {{ include "sitestock.secureCookie" . | quote }}
+  TRUSTED_PROXIES: {{ .Values.config.trustedProxies | quote }}
+  DB_CONNECTION: mysql
+  DB_HOST: {{ include "sitestock.dbHost" . | quote }}
+  DB_PORT: {{ include "sitestock.dbPort" . | quote }}
+  DB_DATABASE: {{ include "sitestock.dbName" . | quote }}
+  DB_USERNAME: {{ include "sitestock.dbUser" . | quote }}
+  COMPANY_NAME: {{ .Values.config.company.name | quote }}
+  COMPANY_TAGLINE: {{ .Values.config.company.tagline | quote }}
+  COMPANY_EMAIL: {{ .Values.config.company.email | quote }}
+  COMPANY_PHONE: {{ .Values.config.company.phone | quote }}
+  COMPANY_ADDRESS: {{ .Values.config.company.address | quote }}
+  COMPANY_HOURS: {{ .Values.config.company.hours | quote }}

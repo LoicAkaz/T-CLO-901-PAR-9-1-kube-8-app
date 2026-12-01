@@ -1,0 +1,125 @@
+# Default values for the SiteStock chart.
+# Do NOT put real secrets in this file or in a values file committed to git:
+# create the Secret out-of-band (Sealed Secrets, External Secrets, SOPS...) and set `existingSecret`.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# --------------------------------------------------------------------------- application image
+# Argo CD does not build images. Build and push the project's Dockerfile from CI, then set the tag
+# (a git SHA or semver tag; avoid "latest" so every release is a visible change in git).
+image:
+  repository: ghcr.io/your-org/sitestock
+  tag: ""                 # defaults to .Chart.AppVersion when empty
+  pullPolicy: IfNotPresent
+imagePullSecrets: []      # e.g. [{ name: regcred }]
+
+replicaCount: 2
+
+# --------------------------------------------------------------------------- Laravel configuration
+config:
+  appName: SiteStock
+  appEnv: production
+  appDebug: false         # keep false: debug mode prints stack traces and shows the demo-account hint
+  appUrl: ""              # derived from ingress.host (+ https when ingress.tls.enabled) when empty
+  logChannel: stderr      # logs go to `kubectl logs`
+  # With several replicas, sessions and the cache (login rate limiting) must be shared. Both use the
+  # database (tables are created by the app's migrations).
+  sessionDriver: database
+  cacheDriver: database
+  sessionSecureCookie: ""  # "true"/"false"; empty = true when ingress.tls.enabled
+  trustedProxies: "*"     # trust X-Forwarded-* from the ingress controller (needed for https URLs)
+  # Public company details shown on the website
+  company:
+    name: SiteStock
+    tagline: "Construction equipment, rented and supplied."
+    email: contact@sitestock.example
+    phone: "+00 000 000 000"
+    address: "1 Depot Road, Your City"
+    hours: "Mon–Fri 07:30–17:30 · Sat 08:00–12:00"
+
+# --------------------------------------------------------------------------- secrets
+# Name of an existing Secret holding these keys (recommended with Argo CD):
+#   APP_KEY            Laravel key, e.g. output of `php artisan key:generate --show` ("base64:...")
+#   DB_PASSWORD        password of the application's database user
+#   MYSQL_ROOT_PASSWORD  (only when mysql.enabled=true)
+#   SEED_PASSWORD      (optional, only when seed.enabled=true)
+existingSecret: ""
+# Used only when existingSecret is empty: the chart then renders a Secret from these values.
+# That puts the values in git, so use it for throwaway environments only.
+secrets:
+  appKey: ""
+  dbPassword: ""
+  mysqlRootPassword: ""
+  seedPassword: ""
+
+# --------------------------------------------------------------------------- database
+mysql:
+  enabled: true           # bundled single-instance MySQL (StatefulSet). Set false to use externalDatabase.
+  image:
+    repository: mysql
+    tag: "8.0"
+    pullPolicy: IfNotPresent
+  # Same flag as docker-compose.yaml (the tested setup). Remove it when moving to MySQL 8.4+, where it no longer exists.
+  extraArgs:
+    - --default-authentication-plugin=mysql_native_password
+  auth:
+    database: app_database
+    username: app_user
+  persistence:
+    enabled: true
+    size: 8Gi
+    storageClass: ""      # empty = cluster default
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+externalDatabase:         # used when mysql.enabled=false (managed MySQL, e.g. RDS / Cloud SQL)
+  host: ""
+  port: 3306
+  database: app_database
+  username: app_user
+
+# --------------------------------------------------------------------------- migrations & seeding
+migrations:
+  backoffLimit: 1
+  activeDeadlineSeconds: 900   # give up after 15 minutes (DB never reachable / migration failing)
+  resources: {}
+seed:
+  enabled: false          # DEMO ONLY: loads sample equipment and two demo accounts. Leave off in production.
+
+# --------------------------------------------------------------------------- Kubernetes plumbing
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: ""           # e.g. nginx, traefik
+  host: stock.example.com
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: ""        # e.g. stock-example-com-tls (created by cert-manager via annotations)
+
+resources:
+  requests: { cpu: 100m, memory: 192Mi }
+  limits: { memory: 512Mi }
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""

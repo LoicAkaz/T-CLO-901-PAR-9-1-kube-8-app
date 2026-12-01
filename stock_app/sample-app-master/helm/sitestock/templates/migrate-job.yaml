@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "sitestock.fullname" . }}-migrate
+  labels:
+    {{- include "sitestock.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+  annotations:
+    # Runs during the sync, after the database (wave 0) is healthy and before the web pods (wave 2),
+    # so replicas never race each other to migrate and new code never starts on an old schema.
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: {{ .Values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrations.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "sitestock.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "sitestock.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: {{ include "sitestock.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+          command: ["sh", "-c"]
+          args:
+            - |
+              i=0
+              until php artisan migrate --force; do
+                i=$((i+1))
+                if [ "$i" -ge 60 ]; then
+                  echo "migration still failing after $i attempts, giving up" >&2
+                  exit 1
+                fi
+                echo "migration attempt $i failed (database not ready yet?), retrying in 5s..."
+                sleep 5
+              done
+              {{- if .Values.seed.enabled }}
+              php artisan db:seed --force
+              {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "sitestock.fullname" . }}
+          env:
+            {{- include "sitestock.env" . | nindent 12 }}
+            {{- if .Values.seed.enabled }}
+            - name: SEED_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sitestock.secretName" . }}
+                  key: SEED_PASSWORD
+            {{- end }}
+          resources:
+            {{- toYaml .Values.migrations.resources | nindent 12 }}

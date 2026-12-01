@@ -1,0 +1,15 @@
+# Dépendances et artefacts de build
+node_modules/
+vendor/
+
+# Métadonnées d'archive et d'éditeur
+__MACOSX/
+.DS_Store
+.idea/
+
+# Configuration locale et secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
