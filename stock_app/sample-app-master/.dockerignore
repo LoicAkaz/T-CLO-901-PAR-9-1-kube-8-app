@@ -1,0 +1,8 @@
+.env
+.env.*
+node_modules
+vendor
+helm
+tests
+storage/logs/*
+**/.DS_Store

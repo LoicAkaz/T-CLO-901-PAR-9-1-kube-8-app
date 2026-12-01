@@ -6,7 +6,7 @@ n'en porte que le périmètre et le plan, et migre vers ce dépôt à sa créati
 
 ## Responsabilité
 
-- Image de l'application : Dockerfile, publication sur GHCR privé (ADR-0015).
+- Image de l'application : Dockerfile, publication sur GHCR public (ADR-0028).
 - Chart Helm maison de l'application.
 - Base de données par chart officiel, PV sur EFS, CronJob de sauvegarde (ADR-0018).
 - Overlays kustomize et valeurs Helm de déploiement.

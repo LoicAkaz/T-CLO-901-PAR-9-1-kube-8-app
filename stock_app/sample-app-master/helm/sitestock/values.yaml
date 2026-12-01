@@ -15,6 +15,13 @@ image:
 imagePullSecrets: []      # e.g. [{ name: regcred }]
 
 replicaCount: 2
+# New pod ready before an old one stops; a broken version never replaces the running one (ADR-0017).
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+progressDeadlineSeconds: 180
 
 # --------------------------------------------------------------------------- Laravel configuration
 config:
@@ -42,7 +49,6 @@ config:
 # Name of an existing Secret holding these keys (recommended with Argo CD):
 #   APP_KEY            Laravel key, e.g. output of `php artisan key:generate --show` ("base64:...")
 #   DB_PASSWORD        password of the application's database user
-#   MYSQL_ROOT_PASSWORD  (only when mysql.enabled=true)
 #   SEED_PASSWORD      (optional, only when seed.enabled=true)
 existingSecret: ""
 # Used only when existingSecret is empty: the chart then renders a Secret from these values.
@@ -50,44 +56,14 @@ existingSecret: ""
 secrets:
   appKey: ""
   dbPassword: ""
-  mysqlRootPassword: ""
   seedPassword: ""
 
 # --------------------------------------------------------------------------- database
-mysql:
-  enabled: true           # bundled single-instance MySQL (StatefulSet). Set false to use externalDatabase.
-  image:
-    repository: mysql
-    tag: "8.0"
-    pullPolicy: IfNotPresent
-  # Same flag as docker-compose.yaml (the tested setup). Remove it when moving to MySQL 8.4+, where it no longer exists.
-  # Run mysqld directly as this user (skips the root-to-mysql privilege drop of the image entrypoint).
-  securityContext: {}
-  # Startup probe budget in 5 s periods: the first start initialises the data directory, which is slow on network storage.
-  startupFailureThreshold: 60
-  # Soft and hard open-files limit applied before mysqld starts (0 = leave the container default).
-  # containerd can hand out ~1e9 descriptors, which makes the image entrypoint and mysqld hang at start-up.
-  nofileLimit: 0
-  extraArgs:
-    - --default-authentication-plugin=mysql_native_password
-  auth:
-    database: app_database
-    username: app_user
-  persistence:
-    enabled: true
-    size: 8Gi
-    storageClass: ""      # empty = cluster default
-  resources:
-    requests: { cpu: 100m, memory: 512Mi }
-    limits: { memory: 1Gi }
-  nodeSelector: {}
-  tolerations: []
-  affinity: {}
-
-externalDatabase:         # used when mysql.enabled=false (managed MySQL, e.g. RDS / Cloud SQL)
-  host: ""
+# The chart does not deploy a database: MySQL comes from its own chart (infra repo, Application `sitestock-db`).
+database:
+  host: sitestock-db
   port: 3306
-  database: app_database
+  name: app_database
   username: app_user
 
 # --------------------------------------------------------------------------- migrations & seeding

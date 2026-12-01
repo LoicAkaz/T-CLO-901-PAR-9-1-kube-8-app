@@ -16,38 +16,38 @@ Périmètre et limites : [README.md](README.md). Jalons visés : **M3** (applica
 
 Pour M3, l'application de test `whoami` est livrée dans le dépôt infra ([docs/gitops.md](../docs/gitops.md#6-où-vit-lapplication-de-test)), car le dépôt app n'existe pas avant M5. Les tâches ci-dessous qui supposent le dépôt app (`deploy/`, `app.<ip>.sslip.io`) restent à faire avec lui.
 
-- [ ] Chart minimal (Deployment, Service, Ingress TLS) avec une image publique
-- [ ] `deploy/base/` + `deploy/overlays/prod/`
-- [ ] Vérifier le chemin complet : commit → ArgoCD → HTTPS sur `app.<ip>.sslip.io`
+- [x] Chart minimal (Deployment, Service, Ingress TLS) avec une image publique
+- [x] `deploy/base/` + `deploy/overlays/prod/`
+- [x] Vérifier le chemin complet : commit → ArgoCD → HTTPS sur `app.<ip>.sslip.io`
 - [ ] Corriger les avertissements des politiques d'admission (mode audit) dès ce stade
 
 ## 2. Analyse et image (M5)
 
-- [ ] Analyser le docker-compose (services, ports, volumes, env, dépendances)
-- [ ] Dockerfile optimisé (multi-stage, non-root, image légère)
-- [ ] Publier l'image sur **GHCR privé** ; `imagePullSecret` en SealedSecret
+- [x] Analyser le docker-compose (services, ports, volumes, env, dépendances)
+- [x] Dockerfile optimisé (multi-stage, non-root, image légère)
+- [x] Publier l'image sur **GHCR public** (ADR-0028) : tirée sans `imagePullSecret`
 
 ## 3. Chart Helm maison (M5)
 
-- [ ] Deployment, Service, Ingress (TLS), ConfigMap, Secret (scellé), HPA optionnel
-- [ ] 2 réplicas, anti-affinité `required` sur `kubernetes.io/hostname`
-- [ ] `RollingUpdate` : `maxUnavailable: 0`, `maxSurge: 1`, `progressDeadlineSeconds`
-- [ ] readinessProbe + livenessProbe
-- [ ] requests/limits, labels `app.kubernetes.io/*`
-- [ ] `helm lint` et `helm template` sans erreur
+- [x] Deployment, Service, Ingress (TLS), ConfigMap, Secret (scellé), HPA optionnel
+- [x] 2 réplicas, anti-affinité `required` sur `kubernetes.io/hostname`
+- [x] `RollingUpdate` : `maxUnavailable: 0`, `maxSurge: 1`, `progressDeadlineSeconds`
+- [x] readinessProbe + livenessProbe
+- [x] requests/limits, labels `app.kubernetes.io/*`
+- [x] `helm lint` et `helm template` sans erreur
 
 ## 4. Base de données (M5)
 
-- [ ] Trancher l'ADR-0018 une fois la BDD connue
-- [ ] BDD via **chart officiel** avec PV sur EFS (permissions UID/GID vérifiées)
-- [ ] Identifiants en SealedSecret
-- [ ] CronJob `pg_dump` quotidien vers EFS, 7 dernières sauvegardes conservées
-- [ ] Tester une restauration depuis une sauvegarde
+- [x] Trancher l'ADR-0018 une fois la BDD connue
+- [x] BDD via **chart officiel** avec PV sur EFS (permissions UID/GID vérifiées)
+- [x] Identifiants en SealedSecret
+- [x] CronJob `mysqldump` quotidien vers EFS, 7 dernières sauvegardes conservées
+- [x] Tester une restauration depuis une sauvegarde
 
 ## 5. Livraison (M5)
 
-- [ ] Script de publication lancé depuis un poste (pas de CI, ADR-0023) : build → push GHCR avec le SHA court comme tag → PR de bump du tag dans `deploy/overlays/prod/`
-- [ ] Vérifier dans ArgoCD : **Synced** + **Healthy**
+- [x] Script de publication lancé depuis un poste (pas de CI, ADR-0023) : build → push GHCR avec le SHA court comme tag → PR de bump du tag dans `deploy/overlays/prod/values.yaml`
+- [x] Vérifier dans ArgoCD : **Synced** + **Healthy**
 
 ## 6. Scénarios de rollout (M5, rejoués en M6)
 
