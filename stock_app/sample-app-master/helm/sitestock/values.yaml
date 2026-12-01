@@ -61,6 +61,8 @@ mysql:
     tag: "8.0"
     pullPolicy: IfNotPresent
   # Same flag as docker-compose.yaml (the tested setup). Remove it when moving to MySQL 8.4+, where it no longer exists.
+  # Run mysqld directly as this user (skips the root-to-mysql privilege drop of the image entrypoint).
+  securityContext: {}
   extraArgs:
     - --default-authentication-plugin=mysql_native_password
   auth:
