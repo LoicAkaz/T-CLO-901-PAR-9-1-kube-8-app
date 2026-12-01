@@ -27,6 +27,7 @@ helm.sh/chart: {{ include "sitestock.chart" . }}
 {{ include "sitestock.selectorLabels" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+app.kubernetes.io/part-of: kube-app
 {{- end }}
 
 {{- define "sitestock.selectorLabels" -}}
