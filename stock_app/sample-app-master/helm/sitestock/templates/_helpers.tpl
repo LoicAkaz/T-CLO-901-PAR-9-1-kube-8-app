@@ -53,23 +53,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- default (printf "%s" (include "sitestock.fullname" .)) .Values.existingSecret }}
 {{- end }}
 
-{{/* Bundled MySQL resource name */}}
-{{- define "sitestock.mysqlName" -}}
-{{- printf "%s-mysql" (include "sitestock.fullname" .) | trunc 63 | trimSuffix "-" }}
-{{- end }}
-
-{{/* Database settings, bundled or external */}}
+{{/* Database settings (the database is deployed apart, by its own chart) */}}
 {{- define "sitestock.dbHost" -}}
-{{- if .Values.mysql.enabled }}{{ include "sitestock.mysqlName" . }}{{ else }}{{ required "externalDatabase.host is required when mysql.enabled=false" .Values.externalDatabase.host }}{{ end }}
+{{- required "database.host is required" .Values.database.host }}
 {{- end }}
 {{- define "sitestock.dbPort" -}}
-{{- if .Values.mysql.enabled }}3306{{ else }}{{ .Values.externalDatabase.port }}{{ end }}
+{{- .Values.database.port }}
 {{- end }}
 {{- define "sitestock.dbName" -}}
-{{- if .Values.mysql.enabled }}{{ .Values.mysql.auth.database }}{{ else }}{{ .Values.externalDatabase.database }}{{ end }}
+{{- .Values.database.name }}
 {{- end }}
 {{- define "sitestock.dbUser" -}}
-{{- if .Values.mysql.enabled }}{{ .Values.mysql.auth.username }}{{ else }}{{ .Values.externalDatabase.username }}{{ end }}
+{{- .Values.database.username }}
 {{- end }}
 
 {{/* Public URL */}}

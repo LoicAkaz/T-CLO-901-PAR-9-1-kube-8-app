@@ -2,13 +2,13 @@
 # Publie une version de l'application depuis un poste (pas de CI, ADR-0023) :
 #   1. build de l'image depuis stock_app/sample-app-master
 #   2. push sur GHCR, tag = SHA court du commit courant (jamais « latest »)
-#   3. PR de bump du tag dans deploy/values-prod.yaml : le merge de cette PR déclenche le déploiement par ArgoCD
+#   3. PR de bump du tag dans deploy/overlays/prod/values.yaml : le merge de cette PR déclenche le déploiement par ArgoCD
 # Prérequis : docker, gh connecté avec les droits write:packages, arbre Git propre, branche main à jour.
 set -euo pipefail
 
 IMAGE="ghcr.io/loicakaz/sitestock"
 CONTEXT="stock_app/sample-app-master"
-VALUES="deploy/values-prod.yaml"
+VALUES="deploy/overlays/prod/values.yaml"
 REPO_URL="https://github.com/LoicAkaz/T-CLO-901-PAR-9-1-kube-8-app"
 
 cd "$(git rev-parse --show-toplevel)"
@@ -29,7 +29,8 @@ fi
 
 TAG="$(git rev-parse --short=7 HEAD)"
 echo "==> Build ${IMAGE}:${TAG}"
-docker build \
+# les nœuds sont en amd64 : sans --platform, un poste arm64 publie une image inutilisable
+docker build --platform linux/amd64 \
   --label "org.opencontainers.image.source=${REPO_URL}" \
   --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
   -t "${IMAGE}:${TAG}" "${CONTEXT}"

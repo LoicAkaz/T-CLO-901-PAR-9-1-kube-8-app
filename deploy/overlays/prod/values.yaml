@@ -1,0 +1,42 @@
+# Valeurs de production du chart helm/sitestock, lues par ArgoCD (dépôt infra, Application `sitestock`).
+# Aucun secret ici : APP_KEY et DB_PASSWORD viennent du Secret `sitestock-secrets`
+# (SealedSecret du dépôt infra, ADR-0009).
+# La base MySQL a son propre chart : dépôt infra, Application `sitestock-db` (ADR-0018).
+# Le tag d'image est mis à jour par release.sh (PR de bump).
+image:
+  repository: ghcr.io/loicakaz/sitestock
+  tag: "b106bd9"
+
+existingSecret: sitestock-secrets
+
+replicaCount: 2
+
+ingress:
+  enabled: true
+  className: traefik
+  host: sitestock.56.228.56.225.sslip.io
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  tls:
+    enabled: true
+    secretName: sitestock-tls
+
+# Deux réplicas jamais sur le même nœud (rollout sans coupure, PLAN.md §3)
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: sitestock
+            app.kubernetes.io/component: web
+        topologyKey: kubernetes.io/hostname
+
+# Politique d'admission require-resources : chaque conteneur définit requests et limits cpu et memory
+resources:
+  requests: { cpu: 100m, memory: 192Mi }
+  limits: { cpu: 500m, memory: 512Mi }
+
+migrations:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }

@@ -10,6 +10,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: {{ .Values.replicaCount }}
+  strategy:
+    {{- toYaml .Values.strategy | nindent 4 }}
+  progressDeadlineSeconds: {{ .Values.progressDeadlineSeconds }}
   selector:
     matchLabels:
       {{- include "sitestock.webSelectorLabels" . | nindent 6 }}
@@ -40,6 +43,10 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+        # lets the non-root Apache listen on port 80
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
       containers:
         - name: web
           image: {{ include "sitestock.image" . | quote }}

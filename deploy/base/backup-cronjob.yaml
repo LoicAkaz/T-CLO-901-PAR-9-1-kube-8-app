@@ -1,0 +1,85 @@
+# Sauvegarde quotidienne de la base de l'application : mysqldump compressé vers EFS, une fois par soirée
+# d'activité (lundi-vendredi, 20:15 heure de Paris), puis rotation à 7 fichiers. Restauration : ../README.md.
+# Le volume `sitestock-db-backup` et le Secret viennent du dépôt infra.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sitestock-db-backup
+  labels:
+    app.kubernetes.io/name: sitestock-db-backup
+    app.kubernetes.io/part-of: kube-app
+spec:
+  schedule: "15 20 * * 1-5"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  # le cluster peut démarrer après l'heure prévue : le job part s'il a manqué l'heure d'au plus 3 h
+  startingDeadlineSeconds: 10800
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: sitestock-db-backup
+            app.kubernetes.io/part-of: kube-app
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: mysqldump
+              # même image que le serveur (dépôt infra, apps/sitestock-db.yaml)
+              image: docker.io/bitnamilegacy/mysql:8.4.5-debian-12-r0@sha256:7089d796fc9b4629a628bd445e4afabe607351ee665444c3197bdeaed812ea65
+              env:
+                - name: MYSQL_PWD
+                  valueFrom:
+                    secretKeyRef: {name: sitestock-secrets, key: DB_PASSWORD}
+                - {name: DB_HOST, value: sitestock-db}
+                - {name: DB_NAME, value: app_database}
+                - {name: DB_USER, value: app_user}
+                - {name: KEEP, value: "7"}
+              command:
+                - bash
+                - -euo
+                - pipefail
+                - -c
+                - |
+                  # aucun `set -x` : le mot de passe est dans l'environnement
+                  cd /backup
+                  f="sitestock-$(date +%Y%m%d-%H%M%S).sql.gz"
+                  mysqldump -h "$DB_HOST" -u "$DB_USER" --single-transaction --no-tablespaces --routines --triggers "$DB_NAME" | gzip > "$f.tmp"
+                  # une sauvegarde tronquée ne doit pas entrer dans la rotation
+                  gzip -dc "$f.tmp" | tail -n 1 | grep -q "Dump completed"
+                  mv "$f.tmp" "$f"
+                  echo "sauvegarde : $f ($(wc -c < "$f") octets)"
+                  # rotation : on ne garde que les $KEEP plus récentes, après une sauvegarde réussie
+                  ls -1t sitestock-*.sql.gz | tail -n +$((KEEP + 1)) | while read -r old; do rm -- "$old"; echo "supprimée : $old"; done
+                  ls -1t sitestock-*.sql.gz
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {cpu: 200m, memory: 256Mi}
+              volumeMounts:
+                - {name: backup, mountPath: /backup}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: sitestock-db-backup
+            - name: tmp
+              emptyDir: {}

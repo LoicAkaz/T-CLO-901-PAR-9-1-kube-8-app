@@ -1,0 +1,6 @@
+# Cible de l'Application ArgoCD `sitestock-backup`. values.yaml, à côté, est lu par l'Application `sitestock`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sitestock
+resources:
+  - ../../base
