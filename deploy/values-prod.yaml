@@ -3,7 +3,7 @@
 # (SealedSecret du dépôt infra, ADR-0009). Le tag d'image est mis à jour par release.sh (PR de bump).
 image:
   repository: ghcr.io/loicakaz/sitestock
-  tag: "REPLACE_ME"
+  tag: "b106bd9"
 
 existingSecret: sitestock-secrets
 
