@@ -38,3 +38,16 @@ mysql:
   # Les workers n'ont que 2 Gio : MySQL (512 Mi demandés) va sur kube-master (PLAN.md, budget mémoire)
   nodeSelector:
     kubernetes.io/hostname: kube-master
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { cpu: 1, memory: 1Gi }
+
+# Politique d'admission require-resources : chaque conteneur définit requests et limits cpu et memory
+resources:
+  requests: { cpu: 100m, memory: 192Mi }
+  limits: { cpu: 500m, memory: 512Mi }
+
+migrations:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
