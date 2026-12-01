@@ -78,7 +78,7 @@ spec:
             exec:
               command: ["mysqladmin", "ping", "-h", "127.0.0.1"]
             periodSeconds: 5
-            failureThreshold: 60   # first start initialises the data directory (up to 5 minutes)
+            failureThreshold: {{ .Values.mysql.startupFailureThreshold }}   # first start initialises the data directory ({{ .Values.mysql.startupFailureThreshold }} x 5 s)
           readinessProbe:
             exec:
               command: ["mysqladmin", "ping", "-h", "127.0.0.1"]
