@@ -63,6 +63,8 @@ mysql:
   # Same flag as docker-compose.yaml (the tested setup). Remove it when moving to MySQL 8.4+, where it no longer exists.
   # Run mysqld directly as this user (skips the root-to-mysql privilege drop of the image entrypoint).
   securityContext: {}
+  # Startup probe budget in 5 s periods: the first start initialises the data directory, which is slow on network storage.
+  startupFailureThreshold: 60
   extraArgs:
     - --default-authentication-plugin=mysql_native_password
   auth:
