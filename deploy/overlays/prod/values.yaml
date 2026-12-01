@@ -4,8 +4,8 @@
 # La base MySQL a son propre chart : dépôt infra, Application `sitestock-db` (ADR-0018).
 # Le nom et le tag de l'image sont mis à jour par release.sh (PR de bump).
 image:
-  repository: ghcr.io/loicakaz/sitestock
-  tag: "b106bd9"
+  repository: ghcr.io/loicakaz/t-clo-901-par-9-1-kube-8-app
+  tag: "9c02e82"
 
 existingSecret: sitestock-secrets
 
