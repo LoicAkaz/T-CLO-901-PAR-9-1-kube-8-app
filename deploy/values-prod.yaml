@@ -36,6 +36,8 @@ mysql:
     size: 8Gi
     storageClass: efs-static
   # Les workers n'ont que 2 Gio : MySQL (512 Mi demandés) va sur kube-master (PLAN.md, budget mémoire)
+  # Limite de descripteurs de fichiers : la valeur par défaut de containerd (~1e9) bloque le démarrage de MySQL
+  nofileLimit: 65536
   # InnoDB sur NFS/EFS : les E/S asynchrones natives bloquent l'initialisation (aucune écriture pendant des minutes)
   extraArgs:
     - --default-authentication-plugin=mysql_native_password

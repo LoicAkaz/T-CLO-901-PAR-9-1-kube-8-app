@@ -47,6 +47,13 @@ spec:
         - name: mysql
           image: "{{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}"
           imagePullPolicy: {{ .Values.mysql.image.pullPolicy }}
+          {{- if .Values.mysql.nofileLimit }}
+          command:
+            - sh
+            - -c
+            - ulimit -n {{ .Values.mysql.nofileLimit }} && exec docker-entrypoint.sh "$@"
+            - sh
+          {{- end }}
           {{- with .Values.mysql.extraArgs }}
           args:
             {{- toYaml . | nindent 12 }}
