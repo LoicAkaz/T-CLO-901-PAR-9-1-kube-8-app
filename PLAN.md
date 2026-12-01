@@ -14,7 +14,7 @@ Périmètre et limites : [README.md](README.md). Jalons visés : **M3** (applica
 
 ## 1. Application de test (M3)
 
-Pour M3, l'application de test `whoami` est livrée dans le dépôt infra ([docs/gitops.md](../docs/gitops.md#6-où-vit-lapplication-de-test)), car le dépôt app n'existe pas avant M5. Les tâches ci-dessous qui supposent le dépôt app (`deploy/`, `app.<ip>.sslip.io`) restent à faire avec lui.
+Pour M3, l'application de test `whoami` est livrée dans le dépôt infra ([docs/gitops.md du dépôt principal](https://github.com/EpitechMscProPromo2027/T-CLO-901-PAR-9-1-kube-8/blob/main/docs/gitops.md)), car le dépôt app n'existe pas avant M5. Les tâches ci-dessous qui supposent le dépôt app (`deploy/`, `app.<ip>.sslip.io`) restent à faire avec lui.
 
 - [x] Chart minimal (Deployment, Service, Ingress TLS) avec une image publique
 - [x] `deploy/base/` + `deploy/overlays/prod/`

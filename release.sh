@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Publie une version de l'application depuis un poste (pas de CI, ADR-0023) :
-#   1. build de l'image depuis stock_app/sample-app-master
-#   2. push sur GHCR, tag = SHA court du commit courant (jamais « latest »)
-#   3. PR de bump du tag dans deploy/overlays/prod/values.yaml : le merge de cette PR déclenche le déploiement par ArgoCD
-# Prérequis : docker, gh connecté avec les droits write:packages, arbre Git propre, branche main à jour.
+#   1. build de l'image depuis src/
+#   2. push dans le paquet GHCR du dépôt, tag = SHA court du commit courant (jamais « latest »)
+#   3. PR de bump de l'image dans deploy/overlays/prod/values.yaml : le merge de cette PR déclenche le déploiement par ArgoCD
+# Prérequis : docker, arbre Git propre, branche main à jour, gh connecté avec le scope write:packages
+# sur le compte propriétaire du dépôt (GHCR refuse la création du paquet aux collaborateurs).
 set -euo pipefail
 
-IMAGE="ghcr.io/loicakaz/sitestock"
-CONTEXT="stock_app/sample-app-master"
+IMAGE="ghcr.io/loicakaz/t-clo-901-par-9-1-kube-8-app"
+CONTEXT="src"
 VALUES="deploy/overlays/prod/values.yaml"
 REPO_URL="https://github.com/LoicAkaz/T-CLO-901-PAR-9-1-kube-8-app"
 
@@ -39,10 +40,22 @@ echo "==> Push sur GHCR"
 gh auth token | docker login ghcr.io -u "$(gh api user --jq .login)" --password-stdin >/dev/null
 docker push "${IMAGE}:${TAG}"
 
-echo "==> PR de bump du tag"
+# un paquet neuf est privé et le cluster tire sans identifiants (ADR-0028) : on vérifie avant d'ouvrir la PR
+REPO_PATH="${IMAGE#ghcr.io/}"
+ANON="$(curl -fsS "https://ghcr.io/token?scope=repository:${REPO_PATH}:pull" | sed -E 's/.*"token":"([^"]+)".*/\1/' || true)"
+if ! curl -fsS -o /dev/null -H "Authorization: Bearer ${ANON}" \
+  -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json" \
+  "https://ghcr.io/v2/${REPO_PATH}/manifests/${TAG}"; then
+  echo "Image non tirable sans identifiants : rendre le paquet public (Package settings), puis relancer." >&2
+  exit 1
+fi
+
+echo "==> PR de bump de l'image"
 BRANCH="chore/bump-image-${TAG}"
 git checkout -q -b "${BRANCH}"
-sed -i -E "s|^(  tag: ).*|\1\"${TAG}\"|" "${VALUES}"
+# -i.bak : même syntaxe avec le sed de macOS et celui de GNU
+sed -i.bak -E -e "s|^(  repository: ).*|\1${IMAGE}|" -e "s|^(  tag: ).*|\1\"${TAG}\"|" "${VALUES}"
+rm "${VALUES}.bak"
 git add "${VALUES}"
 git commit -q -m "chore(app): bump the image tag to ${TAG}"
 git push -q -u origin "${BRANCH}"
