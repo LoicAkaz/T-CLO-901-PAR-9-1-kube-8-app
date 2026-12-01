@@ -4,10 +4,27 @@
 |---|---|---|
 | `sitestock-config` | dépôt infra | namespace, volumes EFS, SealedSecret |
 | `sitestock-db` | chart Bitnami `mysql` (ADR-0018) | MySQL 8.4 |
-| `sitestock` | chart `stock_app/sample-app-master/helm/sitestock`, valeurs `overlays/prod/values.yaml` | application |
+| `sitestock` | `chart/`, valeurs `overlays/prod/values.yaml` | application |
 | `sitestock-backup` | `overlays/prod` | CronJob de sauvegarde (`base/`) |
 
-Publication d'une version : `./release.sh`, puis merge de la PR de bump du tag.
+Publication d'une version : `./release.sh`, puis merge de la PR de bump de l'image.
+
+## Vérifier le chart
+
+```bash
+helm lint deploy/chart -f deploy/overlays/prod/values.yaml
+helm template sitestock deploy/chart -n sitestock -f deploy/overlays/prod/values.yaml
+```
+
+## Premier compte staff
+
+Le seed est désactivé en production. Les comptes suivants se gèrent dans **Stock manager → Team**.
+
+```bash
+kubectl -n sitestock exec deploy/sitestock -- php artisan tinker --execute='
+$u = new App\Models\User(["name" => "Admin", "email" => "admin@example.com", "password" => Hash::make("CHOOSE-A-LONG-PASSWORD")]);
+$u->role = "staff"; $u->save();'
+```
 
 ## Sauvegarde
 
@@ -43,16 +60,3 @@ Remplacer la base en service est une opération à part, avec la validation d'un
 Namespace jetable, mêmes chart, image et volumes que la production : sauvegarde de 53 Ko, rotation
 vérifiée avec `KEEP=1`, restauration des 11 tables avec les mêmes comptes (hors `sessions`, qui reçoit des
 écritures entre le dump et la comparaison), données intactes après recréation du pod de la base.
-
-## Bascule depuis l'ancienne base
-
-L'ancien StatefulSet `sitestock-mysql` est retiré par ArgoCD ; son volume reste (`Retain`).
-
-1. Merger la PR du dépôt app. ArgoCD ne synchronise plus `sitestock` (fichier de valeurs déplacé) :
-   l'application continue de tourner telle quelle.
-2. `./release.sh`, puis merger la PR de bump du tag.
-3. `mysqldump` de l'ancienne base vers un fichier, puis merger la PR du dépôt infra.
-4. Une fois `sitestock-db-0` prêt, charger ce fichier dans `app_database`.
-5. Vérifier `Synced` + `Healthy`, la page de connexion et le nombre de lignes par table.
-
-Retour arrière : revert dans les deux dépôts ; l'ancien volume est retrouvé tel quel.

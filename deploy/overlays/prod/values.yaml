@@ -1,8 +1,8 @@
-# Valeurs de production du chart helm/sitestock, lues par ArgoCD (dépôt infra, Application `sitestock`).
+# Valeurs de production du chart deploy/chart, lues par ArgoCD (dépôt infra, Application `sitestock`).
 # Aucun secret ici : APP_KEY et DB_PASSWORD viennent du Secret `sitestock-secrets`
 # (SealedSecret du dépôt infra, ADR-0009).
 # La base MySQL a son propre chart : dépôt infra, Application `sitestock-db` (ADR-0018).
-# Le tag d'image est mis à jour par release.sh (PR de bump).
+# Le nom et le tag de l'image sont mis à jour par release.sh (PR de bump).
 image:
   repository: ghcr.io/loicakaz/sitestock
   tag: "b106bd9"
