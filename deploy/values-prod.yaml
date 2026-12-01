@@ -49,6 +49,10 @@ mysql:
     runAsUser: 999
     runAsGroup: 999
     runAsNonRoot: true
+    # Ubuntu 26.04 : le profil AppArmor par défaut des conteneurs bloque les signaux entre threads de mysqld,
+    # l'initialisation de la base ne se termine jamais (même correctif que keycloak-db, dépôt infra)
+    appArmorProfile:
+      type: Unconfined
   nodeSelector:
     kubernetes.io/hostname: kube-master
   resources:
