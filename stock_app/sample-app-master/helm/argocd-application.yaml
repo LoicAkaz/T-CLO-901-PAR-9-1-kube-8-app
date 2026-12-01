@@ -1,0 +1,51 @@
+# Argo CD Application for SiteStock.
+#
+# 1. Replace repoURL (and targetRevision) with the git repository holding this project.
+# 2. Create the namespace Secret first (see helm/sitestock/README.md), or let your secret
+#    operator create it, then set existingSecret below.
+# 3. kubectl apply -n argocd -f helm/argocd-application.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sitestock
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io   # deleting the Application also deletes its resources
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/your-org/sitestock.git
+    targetRevision: main
+    path: helm/sitestock
+    helm:
+      releaseName: sitestock
+      # Keep these overrides in git; secrets are NOT here, they live in the existing Secret.
+      valuesObject:
+        image:
+          repository: ghcr.io/your-org/sitestock
+          tag: "1.0.0"                 # bump per release (CI pushes the image, then updates this)
+        existingSecret: sitestock-secrets
+        ingress:
+          className: nginx
+          host: stock.example.com
+          tls:
+            enabled: true
+            secretName: sitestock-tls
+          annotations:
+            cert-manager.io/cluster-issuer: letsencrypt-prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sitestock
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
