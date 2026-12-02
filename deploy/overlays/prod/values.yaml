@@ -5,7 +5,7 @@
 # Le tag de l'image est mis à jour par la PR de bump du workflow release.
 image:
   repository: ghcr.io/loicakaz/t-clo-901-par-9-1-kube-8-app
-  tag: "9c02e82"
+  tag: "0.0.1"
 
 existingSecret: sitestock-secrets
 
