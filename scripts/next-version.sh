@@ -11,10 +11,13 @@ range="${last:+${last}..}HEAD"
 IFS=. read -r major minor patch <<< "${last#v}"
 major=${major:-0}; minor=${minor:-0}; patch=${patch:-0}
 
-if git log --format=%s "$range" | grep -qE '^[a-z]+(\([^)]*\))?!:' \
-  || git log --format=%B "$range" | grep -q '^BREAKING CHANGE'; then
+# variables et non tubes : `grep -q` quitte au premier match, git log reçoit SIGPIPE et pipefail fausse le test
+subjects="$(git log --format=%s "$range")"
+bodies="$(git log --format=%B "$range")"
+
+if grep -qE '^[a-z]+(\([^)]*\))?!:' <<< "$subjects" || grep -q '^BREAKING CHANGE' <<< "$bodies"; then
   echo "$((major + 1)).0.0"
-elif git log --format=%s "$range" | grep -qE '^feat(\([^)]*\))?:'; then
+elif grep -qE '^feat(\([^)]*\))?:' <<< "$subjects"; then
   echo "${major}.$((minor + 1)).0"
 else
   echo "${major}.${minor}.$((patch + 1))"
