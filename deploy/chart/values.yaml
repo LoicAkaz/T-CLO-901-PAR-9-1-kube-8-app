@@ -6,7 +6,7 @@ nameOverride: ""
 fullnameOverride: ""
 
 # --------------------------------------------------------------------------- application image
-# Argo CD does not build images. Build and push src/Dockerfile with release.sh, which sets the tag
+# Argo CD does not build images. The release workflow builds src/Dockerfile and opens the PR that sets the tag
 # (a git SHA or semver tag; avoid "latest" so every release is a visible change in git).
 image:
   repository: ghcr.io/your-org/sitestock
