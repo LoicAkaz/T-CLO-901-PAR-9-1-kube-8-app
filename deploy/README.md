@@ -7,7 +7,7 @@
 | `sitestock` | `chart/`, valeurs `overlays/prod/values.yaml` | application |
 | `sitestock-backup` | `overlays/prod` | CronJob de sauvegarde (`base/`) |
 
-Publication d'une version : `./release.sh`, puis merge de la PR de bump de l'image.
+Publication d'une version : voir [README](../README.md#publier-une-version) ; le merge de la PR de bump déploie.
 
 ## Vérifier le chart
 

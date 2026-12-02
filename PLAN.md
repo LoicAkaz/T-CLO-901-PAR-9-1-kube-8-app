@@ -46,7 +46,7 @@ Pour M3, l'application de test `whoami` est livrée dans le dépôt infra ([docs
 
 ## 5. Livraison (M5)
 
-- [x] Script de publication lancé depuis un poste (pas de CI, ADR-0023) : build → push GHCR avec le SHA court comme tag → PR de bump du tag dans `deploy/overlays/prod/values.yaml`
+- [ ] Workflow de publication (ADR-0029) : tests → version semver → push GHCR avec `GITHUB_TOKEN` → tag `vX.Y.Z` → PR de bump du tag dans `deploy/overlays/prod/values.yaml` (écrit ; à valider au premier merge, réglages du propriétaire requis)
 - [x] Vérifier dans ArgoCD : **Synced** + **Healthy**
 
 ## 6. Scénarios de rollout (M5, rejoués en M6)

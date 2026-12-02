@@ -14,7 +14,8 @@ deploy/              tout ce qu'ArgoCD déploie
   chart/             chart Helm de l'application
   base/              CronJob de sauvegarde de la base
   overlays/prod/     valeurs et image de production
-release.sh           build, push sur GHCR, PR de bump de l'image
+scripts/            calcul de version (+ autotest)
+.github/workflows/  publication : tests, version, image, PR de bump
 PLAN.md              tâches
 ```
 
@@ -29,8 +30,16 @@ docker compose exec app php artisan db:seed   # données de démonstration
 
 ## Publier une version
 
-`./release.sh` depuis `main` (pas de CI), puis merge de la PR ouverte. L'image est publiée dans le paquet
-GHCR du dépôt, `ghcr.io/loicakaz/t-clo-901-par-9-1-kube-8-app`, qui doit rester public.
-À lancer avec le compte propriétaire du dépôt.
+Automatique (ADR-0029). Un merge sur `main` qui touche `src/` lance le workflow `release` :
+
+1. tests phpunit sur MySQL, `helm lint` et `helm template` ;
+2. calcul de la version d'après les commits conventionnels depuis le dernier tag `vX.Y.Z`
+   (`feat` → mineur, `type!:` ou `BREAKING CHANGE` → majeur, le reste → correctif) ;
+3. image `ghcr.io/loicakaz/t-clo-901-par-9-1-kube-8-app:X.Y.Z` dans le paquet du dépôt (`GITHUB_TOKEN`, aucun jeton personnel) ;
+4. tag Git `vX.Y.Z` et PR de bump du tag dans `deploy/overlays/prod/values.yaml`.
+
+Le merge de cette PR déploie (ArgoCD). Réglages à faire une fois par le propriétaire :
+*Settings → Actions → General → Allow GitHub Actions to create pull requests*, et sur le paquet
+*Package settings → Manage Actions access → ajouter ce dépôt (Write)*. Le paquet doit rester public.
 
 Déploiement, sauvegarde et restauration : [deploy/README.md](deploy/README.md).
