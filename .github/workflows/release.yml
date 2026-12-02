@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     # le merge d'une PR de bump (deploy/) ne relance pas la publication
-    paths: ["src/**", "scripts/next-version.sh", ".github/workflows/release.yml"]
+    paths: ["src/**", "scripts/**", ".github/workflows/release.yml"]
 
 concurrency:
   group: release
